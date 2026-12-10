@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--ac:#4f46e5;--acl:#eef2ff;--bd:#e5e5e5;--tx:#171717;--mu:#6b7280;--bg:#fafafa}
+*{box-sizing:border-box;-webkit-user-select:text;user-select:text}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+.wrap{max-width:1400px;margin:0 auto;padding:40px 32px}
+.screen{display:none}.screen.on{display:block}
+h1{font-size:32px;margin:0 0 6px;letter-spacing:-.02em}.sub{color:var(--mu);margin:0 0 32px;font-size:15px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.brands{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.brand{padding:28px;cursor:pointer;transition:.2s;text-align:left;font:inherit}
+.brand:hover{border-color:var(--ac)}.brand b{display:block;font-size:24px;margin-bottom:8px}
+.brand span{color:var(--mu)}.brand.off b{color:#a3a3a3}.brand.act{border-color:var(--ac);border-width:2px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer;transition:.2s}
+.btn:hover{background:#4338ca}.btn.big{padding:22px 40px;font-size:18px}
+.ghost{background:none;border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;margin-bottom:24px}
+.ghost:hover{border-color:var(--ac);color:var(--ac)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin-bottom:20px;flex-wrap:wrap}
+.tab{background:none;border:0;padding:10px 16px;font:inherit;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ac);border-color:var(--ac);font-weight:600}
+.drop{display:block;border:2px dashed #c7c7c7;border-radius:12px;padding:60px 20px;text-align:center;cursor:pointer;background:#fff;transition:.2s}
+.drop.hov{border-color:var(--ac);background:var(--acl)}.drop b{font-size:17px}
+textarea{width:100%;min-height:240px;border:1px solid var(--bd);border-radius:12px;padding:14px;font:13px ui-monospace,Consolas,monospace;resize:vertical}
+.hint{color:var(--mu);margin:10px 0 16px}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:12px 16px;border-radius:10px;margin-top:16px;display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.kpi{padding:20px}.kpi span{color:var(--mu)}.kpi b{display:block;font-size:26px;margin-top:6px;letter-spacing:-.02em}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:12px;flex-wrap:wrap}
+.tbl{max-height:70vh;overflow:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:10px 14px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal;min-width:220px}
+th{position:sticky;top:0;background:#f5f5f5;font-weight:600;color:var(--mu);font-size:13px;z-index:1}
+tbody tr{border-top:1px solid #f0f0f0}tbody tr:hover{background:var(--acl)}
+tr.tot td{font-weight:700;border-top:2px solid var(--bd);background:#fafafa}
+.ctl{display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.ctl input{border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font:inherit;min-width:260px}
+.ctl label{color:var(--mu);display:flex;gap:6px;align-items:center}
+.abc{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:700;font-size:12px}
+.A{background:#dcfce7;color:#166534}.B{background:#fef9c3;color:#854d0e}.C{background:#fee2e2;color:#991b1b}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}.charts .card{padding:16px;height:380px}
+.muted{color:#c4c4c4}
+@media(max-width:900px){.brands,.kpis{grid-template-columns:1fr 1fr}.charts,.abc{grid-template-columns:1fr}.wrap{padding:24px 16px}}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+.topin{max-width:1400px;margin:0 auto;padding:12px 32px;display:flex;align-items:center;gap:10px}
+.logo{font:inherit;font-weight:700;background:none;border:0;cursor:pointer;padding:0;color:var(--tx);display:flex;align-items:center}
+.logo i{width:12px;height:12px;border-radius:4px;background:var(--ac);margin-right:8px}
+#crumbs{color:var(--mu);display:flex;gap:8px;align-items:center}#crumbs a{color:var(--mu);text-decoration:none}#crumbs a:hover{color:var(--ac)}#crumbs span{color:#d4d4d4}#crumbs b{color:var(--tx);font-weight:500}
+.ghost.home{margin:0 0 0 auto}.ghost.sm{margin:0;padding:8px 12px}.ghost[hidden]{display:none}.sp{flex:1}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.exp{display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:10px;overflow:hidden;background:#fff}
+.exp span{padding:0 12px;color:var(--mu)}.exp button{border:0;border-left:1px solid var(--bd);background:#fff;padding:9px 13px;font:inherit;cursor:pointer;transition:.2s}
+.exp button:hover{background:var(--acl);color:var(--ac)}
+.abcc{text-align:left;padding:18px;font:inherit;cursor:pointer;transition:.2s;color:var(--tx)}.abcc:hover{border-color:#c7d2fe}
+.abcc.sel{border-color:var(--ac);box-shadow:0 0 0 3px var(--acl)}.abch{display:flex;gap:8px;align-items:center;color:var(--mu)}
+.abcc b{display:block;font-size:24px;margin:10px 0 6px}.abcm{display:flex;flex-direction:column;color:var(--mu);gap:2px;font-size:13px}
+.bar{height:6px;background:#f0f0f0;border-radius:9px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%}
+.bar i.A{background:#22c55e}.bar i.B{background:#eab308}.bar i.C{background:#ef4444}.hint a{color:var(--ac)}
+#print{display:none}
+@media print{body.printing .wrap,body.printing .top{display:none}body.printing #print{display:block}
+#print table{border-collapse:collapse;width:100%;font-size:10px;margin-bottom:14px}#print th,#print td{border:1px solid #ccc;padding:4px 6px;text-align:right}
+#print td:first-child,#print th:first-child{text-align:left}#print th{background:#eef2ff}#print tr{break-inside:avoid}#print tr.tot td{font-weight:700;background:#f3f3f3}
+#print h1{font-size:20px;margin:0 0 4px}#print h2{color:#4f46e5;font-size:14px;margin:16px 0 6px}#print .pimg{width:48%;margin:0 1% 10px}@page{size:A4 landscape;margin:12mm}}
+@media(max-width:900px){.topin{padding:10px 16px}#crumbs{display:none}}
+</style></head><body><header class="top"><div class="topin"><button class="logo" onclick="go('s1')"><i></i>Analytics Dashboard</button><nav id="crumbs"></nav>
+<button class="ghost home" id="homeBtn" onclick="go('s1')" hidden>⌂ На главную</button></div></header><div id="print"></div><div class="wrap">
+
+<section class="screen on" id="s1">
+<h1>Analytics Dashboard</h1><p class="sub">Выберите бренд для анализа</p>
+<div class="brands">
+<button class="card brand act" onclick="go('s2')"><b>RGK</b><span>Измерительное оборудование</span></button>
+<button class="card brand off" onclick="soon()"><b>OWON</b><span>Скоро будет доступно</span></button>
+<button class="card brand off" onclick="soon()"><b>RIGOL</b><span>Скоро будет доступно</span></button>
+<button class="card brand off" onclick="soon()"><b>AMO</b><span>Скоро будет доступно</span></button>
+</div></section>
+
+<section class="screen" id="s2">
+<button class="ghost" onclick="go('s1')">← Назад</button>
+<h1>RGK</h1><p class="sub">Измерительное оборудование</p>
+<button class="btn big" onclick="openSales()">Анализ продаж</button>
+</section>
+
+<section class="screen" id="s3">
+<button class="ghost" onclick="go('s2')">← Назад</button>
+<h1>Анализ продаж</h1><p class="sub">Загрузите выгрузку из 1С или вставьте строки из Excel</p>
+<div class="tabs"><button class="tab on" data-up="file">Загрузить Excel</button><button class="tab" data-up="paste">Вставить данные</button></div>
+<div id="up-file"><label class="drop" id="drop"><b>Перетащите файл .xlsx / .xls сюда</b><p class="hint">или нажмите, чтобы выбрать</p>
+<input type="file" id="fi" accept=".xlsx,.xls" hidden></label></div>
+<div id="up-paste" hidden><p class="hint">Формат: Заказ | Клиент | Менеджер | Номенклатура | Месяц | Год | Количество | Выручка. Первая строка — заголовок.</p>
+<textarea id="ta" placeholder="Скопируйте строки в Excel (Ctrl+C) и вставьте сюда (Ctrl+V)"></textarea>
+<p><button class="btn" onclick="fromPaste()">Обработать данные</button></p></div>
+<div class="err" id="err"></div>
+</section>
+
+<section class="screen" id="s4">
+<div class="head"><div><h1>Дашборд продаж</h1><p class="sub" id="meta" style="margin:0"></p></div>
+<div class="acts"><div class="exp"><span>Скачать отчёт</span><button onclick="exp('x','all')">Excel</button><button onclick="exp('p','all')">PDF</button><button onclick="exp('w','all')">Word</button></div><button class="btn" onclick="reset()">Загрузить другой файл</button></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="tabs" id="dtabs"></div>
+<div id="view"></div>
+</section>
+</div>
+<script>
+const MN=['','Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MS=['','Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+const fN=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0});
+const fR=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0});
+let DATA=[],PER=[],charts=[],cur='m',useShort=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CR={s1:[],s2:[['RGK','s2']],s3:[['RGK','s2'],['Анализ продаж','s3']],s4:[['RGK','s2'],['Дашборд продаж','s4']]};
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+ $('homeBtn').hidden=id==='s1';
+ $('crumbs').innerHTML=CR[id].map(([t,sc],i,a)=>'<span>/</span>'+(i===a.length-1?`<b>${t}</b>`:`<a href="#" onclick="go('${sc}');return false">${t}</a>`)).join('');
+ scrollTo(0,0)}
+function openSales(){go(DATA.length?'s4':'s3')}
+function soon(){alert('Раздел будет доступен позже')}
+function showErr(m){const e=$('err');e.textContent=m;e.style.display=m?'block':'none'}
+
+document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-up]').forEach(x=>x.classList.toggle('on',x===b));
+ $('up-file').hidden=b.dataset.up!=='file';$('up-paste').hidden=b.dataset.up!=='paste';showErr('')});
+const dr=$('drop');
+['dragenter','dragover'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();dr.classList.add('hov')}));
+['dragleave','drop'].forEach(e=>dr.addEventListener(e,ev=>{ev.preventDefault();dr.classList.remove('hov')}));
+dr.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)readFile(f)});
+$('fi').onchange=e=>{const f=e.target.files[0];if(f)readFile(f);e.target.value=''};
+
+function num(v){if(typeof v==='number')return v;if(v==null)return NaN;
+ const s=String(v).replace(/руб\.?|₽|[\s\u00a0]/gi,'').replace(',','.');return s===''?NaN:+s}
+
+// Ищем строку-заголовок по словам, сопоставляем колонки по названию
+function parseRows(rows){
+ let h=-1,map=null;
+ for(let i=0;i<Math.min(rows.length,40);i++){
+  const r=(rows[i]||[]).map(c=>String(c??'').toLowerCase());
+  if(r.some(c=>c.includes('номенклатура'))&&r.some(c=>c.includes('выручка'))){
+   const f=w=>{const e=r.findIndex(c=>c.trim()===w);return e>=0?e:r.findIndex(c=>c.includes(w)&&!c.includes('заказ'))};
+   map={o:r.findIndex(c=>c.includes('заказ')),c:f('клиент'),mg:f('менеджер'),n:f('номенклатура'),m:f('месяц'),y:f('год'),q:f('количество'),r:f('выручка')};h=i;break}}
+ if(!map){map={o:0,c:1,mg:2,n:3,m:4,y:5,q:6,r:7};h=0}
+ const out=[];
+ for(let i=h+1;i<rows.length;i++){
+  const r=rows[i];if(!r)continue;
+  if(r.some(c=>/итого/i.test(String(c??''))))continue;
+  const n=String(r[map.n]??'').trim(),m=num(r[map.m]),q=num(r[map.q]),rv=num(r[map.r]);
+  if(!n||!(m>=1&&m<=12)||isNaN(q)||isNaN(rv))continue;
+  const y=num(r[map.y]);
+  out.push({o:String(r[map.o]??''),c:String(r[map.c]??'').trim()||'Без клиента',mg:String(r[map.mg]??'').trim(),n,m,y:isNaN(y)?0:y,q,r:rv})}
+ return out}
+
+function readFile(f){
+ showErr('');
+ if(!/\.xlsx?$/i.test(f.name))return showErr('Нужен файл Excel (.xlsx или .xls). Выбран: '+f.name);
+ if(typeof XLSX==='undefined')return showErr('Библиотека SheetJS не загрузилась. Проверьте подключение к интернету и обновите страницу.');
+ const rd=new FileReader();
+ rd.onload=e=>{try{
+  const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+  let names=wb.SheetNames.slice();const si=names.findIndex(n=>n.trim().toLowerCase()==='sales');
+  if(si>0)names.unshift(names.splice(si,1)[0]);
+  for(const n of names){const d=parseRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null}));
+   if(d.length)return load(d,f.name+' · лист «'+n+'»')}
+  showErr('В файле не найдено строк продаж. Нужны колонки: Клиент, Номенклатура, Месяц, Год, Количество, Выручка.')
+ }catch(x){showErr('Не удалось прочитать файл: '+x.message)}};
+ rd.onerror=()=>showErr('Не удалось открыть файл.');
+ rd.readAsArrayBuffer(f)}
+
+function fromPaste(){
+ showErr('');const t=$('ta').value.trim();
+ if(!t)return showErr('Поле пустое — вставьте строки из Excel.');
+ const rows=t.split(/\r?\n/).map(l=>l.split('\t'));
+ if(rows[0].length<8)return showErr('Не удалось разделить колонки. Копируйте прямо из Excel — нужно 8 колонок через табуляцию.');
+ let d=parseRows(rows);
+ if(!d.length)return showErr('Данные не распознаны. Проверьте порядок колонок по подсказке выше.');
+ load(d,'Вставленные данные')}
+
+let abcF='all',SRC='';
+const TABS=[['m','По месяцам'],['c','По клиентам'],['md','По моделям'],['abc','ABC анализ'],['g','Графики']];
+function load(d,src){
+ DATA=d;SRC=src;abcF='all';PER=[...new Set(d.map(x=>x.y*100+x.m))].sort((a,b)=>a-b);
+ $('meta').textContent=src+' · строк: '+d.length;
+ $('kpis').innerHTML=tKpi().rows.map(k=>`<div class="card kpi"><span>${k[0]}</span><b>${k[2]==='₽'?fR.format(k[1]):fN.format(k[1])}</b></div>`).join('');
+ $('dtabs').innerHTML=TABS.map(t=>`<button class="tab" data-t="${t[0]}">${t[1]}</button>`).join('');
+ $('dtabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.t));
+ show('m');go('s4')}
+function reset(){DATA=[];PER=[];SRC='';abcF='all';killCharts();$('view').innerHTML='';$('kpis').innerHTML='';$('ta').value='';showErr('');useShort=false;go('s3')}
+const sum=(a,k)=>a.reduce((s,x)=>s+x[k],0);
+const pl=p=>MS[p%100]+(new Set(PER.map(x=>Math.floor(x/100))).size>1?' '+String(Math.floor(p/100)).slice(2):'');
+const short=n=>n.replace(/\s+-\s+.*$/,'').replace(/\s+с\s+поверкой.*$/i,'').trim();
+const mk=x=>useShort?short(x.n):x.n;
+function group(key){const g=new Map();
+ for(const x of DATA){const k=key(x);if(!g.has(k))g.set(k,{k,q:0,r:0,p:{}});
+  const o=g.get(k),p=x.y*100+x.m;o.q+=x.q;o.r+=x.r;o.p[p]=(o.p[p]||0)+x.q}
+ return[...g.values()]}
+
+// ---- Таблицы-источники: из них строится и экран, и Excel/PDF/Word ----
+// types: s текст, n число, r рубли, p проценты, g группа ABC
+function tKpi(){const R=sum(DATA,'r'),Q=sum(DATA,'q');
+ return{name:'Показатели',head:['Показатель','Значение','Ед.'],types:'sns',rows:[['Общая выручка',R,'₽'],['Продано единиц',Q,'шт.'],['Средний чек',Q?R/Q:0,'₽'],['Клиентов',new Set(DATA.map(x=>x.c)).size,'']]}}
+function tMonths(){const rows=PER.map(p=>{const a=DATA.filter(x=>x.y*100+x.m===p),q=sum(a,'q'),r=sum(a,'r');return[MN[p%100]+' '+Math.floor(p/100),q,r,q?r/q:0]});
+ const Q=sum(DATA,'q'),R=sum(DATA,'r');
+ return{name:'По месяцам',head:['Месяц','Количество','Выручка','Средний чек'],types:'snrr',rows,total:['ИТОГО',Q,R,Q?R/Q:0]}}
+function tPivot(name,title,key,by){const g=group(key).sort((a,b)=>b[by]-a[by]);
+ return{name,head:[title,...PER.map(pl),'Итого кол.','Итого выручка'],types:'s'+'n'.repeat(PER.length)+'nr',
+  rows:g.map(o=>[o.k,...PER.map(p=>o.p[p]||null),o.q,o.r]),
+  total:['ИТОГО',...PER.map(p=>g.reduce((s,o)=>s+(o.p[p]||0),0)),sum(g,'q'),sum(g,'r')]}}
+const tClients=()=>tPivot('По клиентам','Клиент',x=>x.c,'r');
+const tModels=()=>tPivot('По моделям','Модель',mk,'q');
+const grp=q=>q>=6?'A':q>=3?'B':'C';
+const RULE={A:'6 и более продаж',B:'3–5 продаж',C:'1–2 продажи'};
+function tAbc(){const g=group(mk).sort((a,b)=>b.q-a.q||b.r-a.r),Q=sum(g,'q'),R=sum(g,'r');
+ return{name:'ABC анализ',head:['Модель','Продано, шт.','Доля в шт., %','Выручка','Доля в выручке, %','Группа'],types:'snprpg',
+  rows:g.map(o=>[o.k,o.q,o.q/Q*100,o.r,o.r/R*100,grp(o.q)]),total:['ИТОГО',Q,100,R,100,'']}}
+function tAbcSum(){const t=tAbc(),Q=t.total[1],R=t.total[3];
+ return{name:'ABC сводка',head:['Группа','Правило','Моделей','Продано, шт.','Доля в шт., %','Выручка','Доля в выручке, %'],types:'gsnnprp',
+  rows:['A','B','C'].map(G=>{const r=t.rows.filter(x=>x[5]===G),q=r.reduce((s,x)=>s+x[1],0),v=r.reduce((s,x)=>s+x[3],0);return[G,RULE[G],r.length,q,Q?q/Q*100:0,v,R?v/R*100:0]}),
+  total:['ИТОГО','',t.rows.length,Q,100,R,100]}}
+function chartTables(){const c=tClients(),m=tModels();
+ return[tMonths(),{...c,name:'Топ-10 клиентов',rows:c.rows.slice(0,10),total:null},{...m,name:'Топ-10 моделей',rows:m.rows.slice(0,10),total:null}]}
+const SECT={m:()=>[tMonths()],c:()=>[tClients()],md:()=>[tModels()],abc:()=>[tAbcSum(),tAbc()],g:chartTables};
+
+function fmt(v,t){if(v==null||v==='')return t==='s'||t==='g'?'':'<span class="muted">—</span>';
+ if(t==='r')return fR.format(v);if(t==='n')return fN.format(v);if(t==='p')return v.toFixed(1)+'%';
+ if(t==='g'&&RULE[v])return`<span class="badge ${v}">${v}</span>`;return esc(v)}
+function tHTML(t){const gi=t.types.indexOf('g');
+ return`<div class="card tbl"><table><thead><tr>${t.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>
+ ${t.rows.map(r=>`<tr${gi>=0?` data-g="${r[gi]}"`:''}>${r.map((v,i)=>`<td>${fmt(v,t.types[i])}</td>`).join('')}</tr>`).join('')}
+ ${t.total?`<tr class="tot">${t.total.map((v,i)=>`<td>${fmt(v,t.types[i])}</td>`).join('')}</tr>`:''}</tbody></table></div>`}
+
+// ---- Экспорт ----
+const stamp=()=>new Date().toLocaleDateString('ru-RU').replace(/\./g,'-');
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function toXlsx(ts,file){const wb=XLSX.utils.book_new(),used=new Set();
+ ts.forEach(t=>{const ws=XLSX.utils.aoa_to_sheet([t.head,...t.rows.map(r=>r.map(v=>v==null?'':v)),...(t.total?[t.total]:[])]);
+  ws['!cols']=t.head.map((h,i)=>({wch:i===0?45:Math.max(12,h.length+2)}));
+  const rg=XLSX.utils.decode_range(ws['!ref']);
+  for(let R=1;R<=rg.e.r;R++)for(let C=0;C<=rg.e.c;C++){const c=ws[XLSX.utils.encode_cell({r:R,c:C})];
+   if(c&&c.t==='n')c.z=t.types[C]==='r'?'#,##0 "₽"':t.types[C]==='p'?'0.0':'#,##0'}
+  let n=t.name.slice(0,31);while(used.has(n))n=n.slice(0,28)+' '+used.size;used.add(n);
+  XLSX.utils.book_append_sheet(wb,ws,n)});
+ XLSX.writeFile(wb,file+'.xlsx')}
+function plain(t){const f=(v,ty)=>v==null?'—':ty==='r'?fR.format(v):ty==='n'?fN.format(v):ty==='p'?v.toFixed(1)+'%':esc(v);
+ const row=(r,c)=>`<tr${c?' class="tot"':''}>${r.map((v,i)=>`<td>${f(v,t.types[i])}</td>`).join('')}</tr>`;
+ return`<table><tr>${t.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${t.rows.map(r=>row(r)).join('')}${t.total?row(t.total,1):''}</table>`}
+const docBody=(ts,title)=>`<h1>${esc(title)}</h1><p>${esc(SRC)} · сформировано ${new Date().toLocaleString('ru-RU')}</p>`+ts.map(t=>`<h2>${esc(t.name)}</h2>`+plain(t)).join('');
+function toDoc(ts,file,title){
+ const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<style>@page WordSection1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:36pt}div.WordSection1{page:WordSection1}
+body{font-family:Calibri,Arial;font-size:10pt}table{border-collapse:collapse;width:100%;margin-bottom:12pt}th,td{border:1px solid #bbb;padding:3pt 5pt;text-align:right}
+th{background:#eef2ff}td:first-child,th:first-child{text-align:left}tr.tot td{font-weight:bold;background:#f3f3f3}h1{font-size:18pt}h2{font-size:13pt;color:#4f46e5}</style></head>
+<body><div class="WordSection1">${docBody(ts,title)}</div></body></html>`;
+ dl(new Blob(['\ufeff'+html],{type:'application/msword'}),file+'.doc')}
+function toPdf(ts,title,imgs){$('print').innerHTML=docBody(ts,title).replace('</p>','</p>'+imgs.map(s=>`<img src="${s}" class="pimg">`).join(''));
+ document.body.classList.add('printing');setTimeout(()=>window.print(),50)}
+addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+function exp(kind,scope){
+ const all=scope==='all',ts=all?[tKpi(),tMonths(),tClients(),tModels(),tAbcSum(),tAbc()]:SECT[cur]();
+ const tn=TABS.find(t=>t[0]===cur)[1],title=all?'Отчёт по продажам RGK':'RGK · '+tn;
+ const file=`RGK_${all?'отчёт':tn.replace(/\s+/g,'_')}_${stamp()}`;
+ try{if(kind==='x')toXlsx(ts,file);else if(kind==='w')toDoc(ts,file,title);
+  else toPdf(ts,title,!all&&cur==='g'?charts.map(c=>c.toBase64Image()):[])}
+ catch(e){alert('Не удалось сформировать файл: '+e.message)}}
+const expBtns=s=>`<div class="exp"><span>Скачать${s==='all'?' отчёт':''}</span><button onclick="exp('x','${s}')">Excel</button><button onclick="exp('p','${s}')">PDF</button><button onclick="exp('w','${s}')">Word</button></div>`;
+
+function copyTbl(b){const ts=$('view').querySelectorAll('table'),t=ts[ts.length-1];if(!t)return;
+ const txt=[...t.rows].filter(r=>r.style.display!=='none').map(r=>[...r.cells].map(c=>c.textContent.replace(/\u00a0|\u202f/g,' ').replace(/[₽\s]+$/,'').trim()).join('\t')).join('\n');
+ const ok=()=>{b.textContent='Скопировано ✓';setTimeout(()=>b.textContent='Копировать',1500)};
+ if(navigator.clipboard&&isSecureContext)navigator.clipboard.writeText(txt).then(ok,()=>fb(txt,ok));else fb(txt,ok)}
+function fb(txt,ok){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok()}
+function filt(){const q=($('flt')?.value||'').toLowerCase();
+ document.querySelectorAll('#view tbody tr:not(.tot)').forEach(r=>{const g=cur!=='abc'||abcF==='all'||r.dataset.g===abcF;
+  r.style.display=g&&r.cells[0].textContent.toLowerCase().includes(q)?'':'none'})}
+const plural=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'модель':a>=2&&a<=4&&(b<12||b>14)?'модели':'моделей'};
+function setAbc(g){abcF=abcF===g?'all':g;show('abc')}
+
+function killCharts(){charts.forEach(c=>c.destroy());charts=[]}
+function show(t){
+ cur=t;killCharts();
+ $('dtabs').querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ const v=$('view'),bar=(srch,shrt)=>`<div class="ctl">${srch?'<input id="flt" placeholder="Поиск…" oninput="filt()">':''}${shrt?`<label><input type="checkbox" ${useShort?'checked':''} onchange="useShort=this.checked;show(cur)"> Объединить версии модели (с поверкой / без)</label>`:''}<span class="sp"></span>${t!=='g'?'<button class="ghost sm" onclick="copyTbl(this)">Копировать</button>':''}${expBtns('tab')}</div>`;
+ if(t==='m')v.innerHTML=bar()+tHTML(tMonths());
+ else if(t==='c')v.innerHTML=bar(1)+tHTML(tClients());
+ else if(t==='md')v.innerHTML=bar(1,1)+tHTML(tModels());
+ else if(t==='abc'){const s=tAbcSum();
+  v.innerHTML=bar(1,1)+`<div class="abc">${s.rows.map(r=>`<button class="card abcc${abcF===r[0]?' sel':''}" onclick="setAbc('${r[0]}')">
+   <div class="abch"><span class="badge ${r[0]}">${r[0]}</span>${r[1]}</div><b>${r[2]} ${plural(r[2])}</b>
+   <div class="abcm"><span>${fN.format(r[3])} шт. · ${r[4].toFixed(0)}% штук</span><span>${fR.format(r[5])} · ${r[6].toFixed(0)}% выручки</span></div>
+   <div class="bar"><i class="${r[0]}" style="width:${r[6]}%"></i></div></button>`).join('')}</div>
+   <p class="hint">${abcF==='all'?'Нажмите на группу, чтобы показать только её модели.':`Показана группа ${abcF}. <a href="#" onclick="setAbc('${abcF}');return false">Показать все</a>`}</p>`+tHTML(tAbc());filt()}
+ else if(t==='g'){
+  if(typeof Chart==='undefined'){v.innerHTML='<div class="err" style="display:block">Chart.js не загрузился. Проверьте интернет и обновите страницу.</div>';return}
+  v.innerHTML=bar()+'<div class="charts">'+[0,1,2,3].map(i=>`<div class="card"><canvas id="ch${i}"></canvas></div>`).join('')+'</div>';
+  const mq=PER.map(p=>DATA.filter(x=>x.y*100+x.m===p));
+  const tc=group(x=>x.c).sort((a,b)=>b.r-a.r).slice(0,10),tm=group(mk).sort((a,b)=>b.q-a.q).slice(0,10);
+  const cut=s=>s.length>32?s.slice(0,30)+'…':s;
+  const mkC=(i,title,labels,data,color,horiz,money)=>charts.push(new Chart($('ch'+i),{type:'bar',
+   data:{labels,datasets:[{data,backgroundColor:color,borderRadius:6}]},
+   options:{indexAxis:horiz?'y':'x',maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},title:{display:true,text:title,align:'start',font:{size:15,weight:'600'}},
+    tooltip:{callbacks:{label:c=>money?fR.format(c.raw):fN.format(c.raw)+' шт.'}}},
+    scales:{[horiz?'x':'y']:{ticks:{callback:v=>fN.format(v)}}}}}));
+  mkC(0,'Выручка по месяцам',PER.map(pl),mq.map(a=>sum(a,'r')),'#4f46e5',false,true);
+  mkC(1,'Количество по месяцам',PER.map(pl),mq.map(a=>sum(a,'q')),'#10b981',false,false);
+  mkC(2,'Топ-10 клиентов по выручке',tc.map(o=>cut(o.k)),tc.map(o=>o.r),'#6366f1',true,true);
+  mkC(3,'Топ-10 моделей по количеству',tm.map(o=>cut(o.k)),tm.map(o=>o.q),'#14b8a6',true,false)}}
+go('s1');
+</script></body></html>
